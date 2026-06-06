@@ -1,5 +1,0 @@
-Nota de Entrega:
-Se corrigió el 'entrypoint.sh' de la cátedra porque el 'except:' genérico ocultaba 
-los errores de autenticación. También se cambió la sintaxis de lista a diccionario 
-en el 'override.yml' porque Docker Compose borraba las variables de la base de datos.
-Con esto el entorno quedó 100% operativo.
