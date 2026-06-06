@@ -1,0 +1,67 @@
+version: "3.9"
+
+services:
+
+  # ── Base de datos (Postgres) ──────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: notes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-notesdb}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend (API Flask) ────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      target: final          # Usa el stage "final" de nuestro Dockerfile
+    container_name: notes-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db            # Nombre del servicio de arriba como hostname interno
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-notesdb}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      APP_ENV: ${APP_ENV:-production}
+    depends_on:
+      db:
+        condition: service_healthy   # Espera a que el healthcheck de la DB dé OK
+    networks:
+      - app-network
+    expose:
+      - "5000"               # No expuesto al host, solo accesible por Nginx por seguridad
+
+  # ── Frontend (Nginx) ───────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+    container_name: notes-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-80}:80"   # Único servicio expuesto al mundo exterior
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+# ── Redes de comunicación interna ──────────────────────────────────
+networks:
+  app-network:
+    driver: bridge
+
+# ── Volúmenes para persistencia de datos ──────────────────────────
+volumes:
+  postgres-data:
+    driver: local
