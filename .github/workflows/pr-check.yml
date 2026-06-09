@@ -1,0 +1,48 @@
+# ============================================
+# pr-check.yml — Checks rápidos en Pull Requests
+# ============================================
+
+name: PR Check
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  validate:
+    name: Validar PR
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: 'pip'
+
+      - name: Instalar dependencias
+        run: pip install -r backend/requirements.txt
+
+      # Ejecución aislada de los tests unitarios con pytest
+      - name: Tests
+        run: cd backend && pytest tests/ -v
+
+      # Linter rápido para confirmar que la sintaxis del archivo compose no esté rota
+      - name: Verificar docker-compose sintaxis
+        run: docker compose config --quiet
+
+      # Inyección de código JavaScript para automatizar una respuesta con el estado del check dentro del PR
+      - name: Comentar resultado en el PR
+        if: always() # Obliga a que se ejecute el comentario incluso si los pasos anteriores fallaron
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const status = '${{ job.status }}' === 'success' ? '✅ OK' : '❌ ERR';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `${status} **PR Check** — ${{ job.status }}\nCommit: \`${{ github.sha }}\``
+            });
