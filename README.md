@@ -28,6 +28,7 @@ Ejecutar en bash:
 cd backend
 pip install -r requirements.txt
 pytest tests/ -v --cov=. --cov-report=term-missing
+```
 
 ## Estructura del pipeline
 
