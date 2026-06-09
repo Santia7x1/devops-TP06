@@ -32,6 +32,6 @@ pytest tests/ -v --cov=. --cov-report=term-missing
 
 ## Estructura del pipeline
 
-feature/* → lint → test
-develop   → lint → test → build → push
-main      → lint → test → build → push → deploy
+* **feature/\*** → lint → test
+* **develop** → lint → test → build → push
+* **main** → lint → test → build → push → deploy
